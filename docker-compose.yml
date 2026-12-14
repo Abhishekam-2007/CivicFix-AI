@@ -1,0 +1,47 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: civicfix-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  server:
+    build:
+      context: ./server
+    container_name: civicfix-server
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "5000:5000"
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      STORAGE_MODE: auto
+      MONGODB_URI: mongodb://mongo:27017/civicfix_ai
+      JWT_SECRET: ${JWT_SECRET:-change-this-production-jwt-secret}
+      CLIENT_URL: ${CLIENT_URL:-http://localhost:8080}
+    volumes:
+      - server_uploads:/app/uploads
+      - server_data:/app/data
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api
+        VITE_SOCKET_URL: ""
+    container_name: civicfix-client
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo_data:
+  server_uploads:
+  server_data:
